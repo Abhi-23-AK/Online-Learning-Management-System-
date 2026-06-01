@@ -1,0 +1,181 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | Learnify</title>
+    <link rel="stylesheet" href="{% static 'courses/styles.css' %}">
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="{% url 'home' %}" aria-label="Learnify home">
+            <span class="brand-mark">L</span>
+            <span>Learnify</span>
+        </a>
+        <nav class="nav-links" aria-label="Primary">
+            <a href="{% url 'home' %}#courses">Courses</a>
+            <a href="{% url 'performance_report' %}">Reports</a>
+            <a href="{% url 'admin_access' %}">Admin</a>
+            <span class="nav-user">{{ user.username }}</span>
+            <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button class="nav-button" type="submit">Logout</button>
+            </form>
+        </nav>
+    </header>
+
+    <main>
+        <section class="dashboard-layout">
+            <div class="report-header">
+                <p class="eyebrow">Student dashboard</p>
+                <h1>Keep learning, {{ user.username }}.</h1>
+                <p class="hero-text">Your enrolled courses, live Zoom classes, and quiz progress are collected here.</p>
+            </div>
+
+            <section class="dashboard-grid" aria-label="Dashboard summary">
+                <div class="progress-panel">
+                    <span class="panel-label">Enrollments</span>
+                    <strong>{{ enrollments|length }}</strong>
+                    <p class="hero-text">Courses you have joined on Learnify.</p>
+                </div>
+                <div class="progress-panel">
+                    <span class="panel-label">Live classes</span>
+                    <strong>{{ sessions|length }}</strong>
+                    <p class="hero-text">Zoom sessions available from your courses.</p>
+                </div>
+                <div class="progress-panel">
+                    <span class="panel-label">Quiz attempts</span>
+                    <strong>{{ attempts|length }}</strong>
+                    <p class="hero-text">Recent submissions linked to your account.</p>
+                </div>
+            </section>
+
+            <section class="course-section">
+                <div class="section-heading compact-heading">
+                    <div>
+                        <p class="eyebrow">My learning</p>
+                        <h2>Enrolled courses</h2>
+                    </div>
+                    <a class="button secondary" href="{% url 'home' %}#courses">Browse more</a>
+                </div>
+                <div class="course-grid dashboard-courses">
+                    {% for enrollment in enrollments %}
+                        <article class="course-card">
+                            <div class="course-meta">
+                                <span>{{ enrollment.course.category }}</span>
+                                <span>{{ enrollment.course.duration }}</span>
+                            </div>
+                            <h3>{{ enrollment.course.title }}</h3>
+                            <p>{{ enrollment.course.summary }}</p>
+                            <div class="course-footer">
+                                <span>{{ enrollment.course.lessons.count }} lessons</span>
+                                <a class="card-action" href="{{ enrollment.course.get_absolute_url }}">Continue</a>
+                            </div>
+                        </article>
+                    {% empty %}
+                        <p class="empty-state">You have not enrolled in a course yet.</p>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="dashboard-columns">
+                <div>
+                    <div class="section-heading compact-heading">
+                        <div>
+                            <p class="eyebrow">Updates</p>
+                            <h2>Announcements</h2>
+                        </div>
+                    </div>
+                    <div class="session-list">
+                        {% for enrollment in enrollments %}
+                            {% for announcement in enrollment.course.announcements.all %}
+                                <article class="session-card">
+                                    <span>{{ announcement.created_at|date:"M d, Y" }}</span>
+                                    <h3>{{ announcement.title }}</h3>
+                                    <p>{{ enrollment.course.title }}</p>
+                                    <p>{{ announcement.message }}</p>
+                                </article>
+                            {% empty %}
+                            {% endfor %}
+                        {% empty %}
+                            <p class="empty-state">Enroll in a course to receive announcements.</p>
+                        {% endfor %}
+                    </div>
+
+                    <div class="section-heading compact-heading">
+                        <div>
+                            <p class="eyebrow">Zoom classroom</p>
+                            <h2>My live classes</h2>
+                        </div>
+                    </div>
+                    <div class="session-list">
+                        {% for session in sessions %}
+                            <article class="session-card">
+                                <span>{{ session.starts_at|date:"M d, Y H:i" }}</span>
+                                <h3>{{ session.title }}</h3>
+                                <p>{{ session.course.title }} / {{ session.duration_minutes }} min / {{ session.host_name }}</p>
+                                {% if session.meeting_id %}
+                                    <p>Meeting ID: {{ session.meeting_id }}{% if session.passcode %} / Passcode: {{ session.passcode }}{% endif %}</p>
+                                {% endif %}
+                                <a class="card-action" href="{{ session.zoom_url }}" target="_blank" rel="noopener">Join Zoom</a>
+                            </article>
+                        {% empty %}
+                            <p class="empty-state">Enroll in a course to unlock its Zoom classes.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div>
+                    <div class="section-heading compact-heading">
+                        <div>
+                            <p class="eyebrow">Resources</p>
+                            <h2>Course materials</h2>
+                        </div>
+                    </div>
+                    <div class="session-list">
+                        {% for enrollment in enrollments %}
+                            {% for material in enrollment.course.materials.all %}
+                                <article class="session-card">
+                                    <span>{{ material.material_type }}</span>
+                                    <h3>{{ material.title }}</h3>
+                                    <p>{{ enrollment.course.title }}</p>
+                                    <a class="card-action" href="{{ material.material_url }}" target="_blank" rel="noopener">Open</a>
+                                </article>
+                            {% empty %}
+                            {% endfor %}
+                        {% empty %}
+                            <p class="empty-state">Enroll in a course to unlock materials.</p>
+                        {% endfor %}
+                    </div>
+
+                    <div class="section-heading compact-heading">
+                        <div>
+                            <p class="eyebrow">Progress</p>
+                            <h2>Recent quiz marks</h2>
+                        </div>
+                    </div>
+                    <section class="attempt-table" aria-label="Recent quiz attempts">
+                        <div class="attempt-row table-head">
+                            <span>Course</span>
+                            <span>Marks</span>
+                            <span>Progress</span>
+                            <span>Submitted</span>
+                        </div>
+                        {% for attempt in attempts %}
+                            <div class="attempt-row">
+                                <span>{{ attempt.course.title }}</span>
+                                <span>{{ attempt.score }}/{{ attempt.total_questions }}</span>
+                                <span>{{ attempt.percentage }}%</span>
+                                <span>{{ attempt.submitted_at|date:"M d, Y H:i" }}</span>
+                            </div>
+                        {% empty %}
+                            <p class="empty-state">Submit a course quiz to see your marks here.</p>
+                        {% endfor %}
+                    </section>
+                </div>
+            </section>
+        </section>
+    </main>
+</body>
+</html>

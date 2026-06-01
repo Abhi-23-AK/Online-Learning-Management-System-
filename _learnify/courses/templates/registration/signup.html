@@ -1,0 +1,59 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create account | Learnify</title>
+    <link rel="stylesheet" href="{% static 'courses/styles.css' %}">
+</head>
+<body>
+    <main class="auth-page">
+        <section class="auth-card" aria-label="Create account form">
+            <a class="brand auth-brand" href="{% url 'home' %}">
+                <span class="brand-mark">L</span>
+                <span>Learnify</span>
+            </a>
+            <p class="eyebrow">Join Learnify</p>
+            <h1>Create your username and password.</h1>
+            <div class="admin-note">
+                <strong>Are you an admin?</strong>
+                <span>Create your username exactly as <b>admin</b>, then sign in from the login page.</span>
+            </div>
+
+            <form method="post" class="auth-form">
+                {% csrf_token %}
+                <label>
+                    Username
+                    {{ form.username }}
+                    {{ form.username.errors }}
+                </label>
+                <label>
+                    Email
+                    {{ form.email }}
+                    {{ form.email.errors }}
+                </label>
+                <label>
+                    Password
+                    {{ form.password1 }}
+                    {{ form.password1.errors }}
+                </label>
+                <label>
+                    Confirm password
+                    {{ form.password2 }}
+                    {{ form.password2.errors }}
+                </label>
+                <button class="button primary form-button" type="submit">Create account</button>
+            </form>
+
+            <p class="auth-switch">
+                Already have an account?
+                <a href="{% url 'login' %}">Sign in</a>
+            </p>
+            <p class="auth-switch">
+                After signup, use the dashboard to see enrolled courses and Zoom classes.
+            </p>
+        </section>
+    </main>
+</body>
+</html>

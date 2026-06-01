@@ -1,0 +1,243 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ course.title }} | Learnify</title>
+    <link rel="stylesheet" href="{% static 'courses/styles.css' %}">
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="{% url 'home' %}" aria-label="Learnify home">
+            <span class="brand-mark">L</span>
+            <span>Learnify</span>
+        </a>
+        <nav class="nav-links" aria-label="Primary">
+            <a href="{% url 'home' %}#courses">Courses</a>
+            <a href="{% url 'performance_report' %}">Reports</a>
+            <a href="{% url 'admin_access' %}">Admin</a>
+            {% if user.is_authenticated %}
+                <a href="{% url 'dashboard' %}">Dashboard</a>
+                <span class="nav-user">{{ user.username }}</span>
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button class="nav-button" type="submit">Logout</button>
+                </form>
+            {% else %}
+                <a href="{% url 'login' %}">Sign in</a>
+                <a class="nav-cta" href="{% url 'signup' %}">Create account</a>
+            {% endif %}
+        </nav>
+    </header>
+
+    <main>
+        <section class="detail-layout">
+            <article class="course-detail">
+                <a class="back-link" href="{% url 'home' %}#courses">Back to courses</a>
+                <p class="eyebrow">{{ course.category }} / {{ course.level }}</p>
+                <h1>{{ course.title }}</h1>
+                <p class="hero-text">{{ course.description }}</p>
+
+                <div class="detail-facts" aria-label="Course facts">
+                    <div>
+                        <span>{{ course.duration }}</span>
+                        <small>Duration</small>
+                    </div>
+                    <div>
+                        <span>{{ course.lessons.count }}</span>
+                        <small>Lessons</small>
+                    </div>
+                    <div>
+                        <span>Rs. {{ course.price }}</span>
+                        <small>Price</small>
+                    </div>
+                    <div>
+                        <span>{{ questions|length }}</span>
+                        <small>Quiz questions</small>
+                    </div>
+                </div>
+
+                <section class="lesson-list" aria-labelledby="announcement-heading">
+                    <h2 id="announcement-heading">Announcements</h2>
+                    {% for announcement in course.announcements.all %}
+                        <article class="lesson-item">
+                            <span>{{ forloop.counter }}</span>
+                            <div>
+                                <h3>{{ announcement.title }}</h3>
+                                <p>{{ announcement.message }}</p>
+                            </div>
+                            <small>{{ announcement.created_at|date:"M d" }}</small>
+                        </article>
+                    {% empty %}
+                        <p class="empty-state">Course announcements will appear here after you add them in the admin.</p>
+                    {% endfor %}
+                </section>
+
+                <section class="lesson-list" aria-labelledby="lesson-heading">
+                    <h2 id="lesson-heading">Lessons</h2>
+                    {% for lesson in course.lessons.all %}
+                        <article class="lesson-item">
+                            <span>{{ lesson.order }}</span>
+                            <div style="width: 100%;">
+                                <h3>{{ lesson.title }}</h3>
+                                <p>{{ lesson.content }}</p>
+                                {% if lesson.youtube_id %}
+                                    <div class="video-container" style="margin-top: 15px; margin-bottom: 15px; position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; max-width: 100%;">
+                                        {% if lesson.video_title %}
+                                            <h4 style="margin-bottom: 10px;">{{ lesson.video_title }}</h4>
+                                        {% endif %}
+                                        <iframe style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;" src="https://www.youtube.com/embed/{{ lesson.youtube_id }}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+                                    </div>
+                                {% elif lesson.video_url %}
+                                    <div class="video-container" style="margin-top: 15px; margin-bottom: 15px;">
+                                        {% if lesson.video_title %}
+                                            <h4 style="margin-bottom: 10px;">{{ lesson.video_title }}</h4>
+                                        {% endif %}
+                                        <a class="card-action" href="{{ lesson.video_url }}" target="_blank" rel="noopener">Watch Video</a>
+                                    </div>
+                                {% endif %}
+                            </div>
+                            <small>{{ lesson.duration_minutes }} min</small>
+                        </article>
+                    {% empty %}
+                        <p class="empty-state">Lessons will appear here after you add them in the admin.</p>
+                    {% endfor %}
+                </section>
+
+                <section class="lesson-list" aria-labelledby="material-heading">
+                    <h2 id="material-heading">Course materials</h2>
+                    {% for material in course.materials.all %}
+                        <article class="lesson-item session-item">
+                            <span>{{ material.order }}</span>
+                            <div>
+                                <h3>{{ material.title }}</h3>
+                                <p>{{ material.material_type }}</p>
+                            </div>
+                            {% if is_enrolled %}
+                                <a class="card-action" href="{{ material.material_url }}" target="_blank" rel="noopener">Open</a>
+                            {% else %}
+                                <small>Enroll to open</small>
+                            {% endif %}
+                        </article>
+                    {% empty %}
+                        <p class="empty-state">Resources, PDFs, and project links will appear here after you add them in the admin.</p>
+                    {% endfor %}
+                </section>
+
+                <section class="lesson-list" aria-labelledby="zoom-heading">
+                    <h2 id="zoom-heading">Live Zoom classes</h2>
+                    {% for session in course.live_sessions.all %}
+                        <article class="lesson-item session-item">
+                            <span>{{ forloop.counter }}</span>
+                            <div>
+                                <h3>{{ session.title }}</h3>
+                                <p>{{ session.starts_at|date:"M d, Y H:i" }} / {{ session.duration_minutes }} min / {{ session.host_name }}</p>
+                                {% if session.meeting_id %}
+                                    <p>Meeting ID: {{ session.meeting_id }}{% if session.passcode %} / Passcode: {{ session.passcode }}{% endif %}</p>
+                                {% endif %}
+                            </div>
+                            {% if is_enrolled %}
+                                <a class="card-action" href="{{ session.zoom_url }}" target="_blank" rel="noopener">Join Zoom</a>
+                            {% else %}
+                                <small>Enroll to join</small>
+                            {% endif %}
+                        </article>
+                    {% empty %}
+                        <p class="empty-state">Zoom classes will appear here after you add them in the admin.</p>
+                    {% endfor %}
+                </section>
+
+                <section class="quiz-section" id="quiz" aria-labelledby="quiz-heading">
+                    <div class="section-heading compact-heading">
+                        <div>
+                            <p class="eyebrow">Progress check</p>
+                            <h2 id="quiz-heading">Course quiz</h2>
+                        </div>
+                        <a class="button secondary" href="{% url 'performance_report' %}{% if report_email %}?email={{ report_email|urlencode }}{% endif %}">Create report</a>
+                    </div>
+
+                    {% if latest_attempt %}
+                        <div class="score-card">
+                            <strong>{{ latest_attempt.score }}/{{ latest_attempt.total_questions }}</strong>
+                            <span>{{ latest_attempt.percentage }}% marks</span>
+                            <div class="meter" aria-label="Quiz progress {{ latest_attempt.percentage }} percent">
+                                <span style="width: {{ latest_attempt.percentage }}%"></span>
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    {% if questions %}
+                        <form method="post" class="quiz-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="quiz">
+                            <div class="quiz-student-fields">
+                                <label>
+                                    Full name
+                                    {{ quiz_form.full_name }}
+                                    {{ quiz_form.full_name.errors }}
+                                </label>
+                                <label>
+                                    Email
+                                    {{ quiz_form.email }}
+                                    {{ quiz_form.email.errors }}
+                                </label>
+                            </div>
+
+                            {% for field in quiz_form %}
+                                {% if field.name != "full_name" and field.name != "email" %}
+                                    <fieldset class="question-card">
+                                        <legend>{{ field.label }}</legend>
+                                        {{ field }}
+                                        {{ field.errors }}
+                                    </fieldset>
+                                {% endif %}
+                            {% endfor %}
+
+                            <button class="button primary form-button" type="submit">Submit quiz</button>
+                        </form>
+                    {% else %}
+                        <p class="empty-state">Quiz questions will appear here after you add them in the admin.</p>
+                    {% endif %}
+                </section>
+            </article>
+
+            <aside class="enroll-panel" aria-label="Enrollment form">
+                <h2>Enroll now</h2>
+                {% if messages %}
+                    <div class="messages">
+                        {% for message in messages %}
+                            <p class="{{ message.tags }}">{{ message }}</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+                {% if is_enrolled %}
+                    <div class="score-card">
+                        <strong>Enrolled</strong>
+                        <span>Your Zoom classes are unlocked for this course.</span>
+                    </div>
+                    <a class="button primary form-button" href="{% url 'dashboard' %}">Go to dashboard</a>
+                {% else %}
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="enroll">
+                        {{ enrollment_form.non_field_errors }}
+                        <label>
+                            Full name
+                            {{ enrollment_form.full_name }}
+                            {{ enrollment_form.full_name.errors }}
+                        </label>
+                        <label>
+                            Email
+                            {{ enrollment_form.email }}
+                            {{ enrollment_form.email.errors }}
+                        </label>
+                        <button class="button primary form-button" type="submit">Enroll in course</button>
+                    </form>
+                {% endif %}
+                <a class="report-link" href="{% url 'performance_report' %}">Create student performance report</a>
+            </aside>
+        </section>
+    </main>
+</body>
+</html>

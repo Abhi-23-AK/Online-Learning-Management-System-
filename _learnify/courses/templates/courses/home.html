@@ -1,0 +1,159 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Learnify</title>
+    <link rel="stylesheet" href="{% static 'courses/styles.css' %}">
+    <script src="{% static 'courses/app.js' %}" defer></script>
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="{% url 'home' %}" aria-label="Learnify home">
+            <span class="brand-mark">L</span>
+            <span>Learnify</span>
+        </a>
+        <nav class="nav-links" aria-label="Primary">
+            <a href="#courses">Courses</a>
+            <a href="#live">Live classes</a>
+            <a href="#progress">Progress</a>
+            <a href="{% url 'performance_report' %}">Reports</a>
+            <a href="{% url 'admin_access' %}">Admin</a>
+            <a href="#start">Start</a>
+            {% if user.is_authenticated %}
+                <a href="{% url 'dashboard' %}">Dashboard</a>
+                <span class="nav-user">{{ user.username }}</span>
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button class="nav-button" type="submit">Logout</button>
+                </form>
+            {% else %}
+                <a href="{% url 'login' %}">Sign in</a>
+                <a class="nav-cta" href="{% url 'signup' %}">Create account</a>
+            {% endif %}
+        </nav>
+    </header>
+
+    {% if messages %}
+        <div class="page-messages" role="status" aria-live="polite">
+            {% for message in messages %}
+                <p class="{{ message.tags }}">{{ message }}</p>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <main>
+        <section class="hero" id="start">
+            <div class="hero-copy">
+                <p class="eyebrow">HTML, CSS, JavaScript, Django, Python</p>
+                <h1>Learn job-ready web skills in one focused place.</h1>
+                <p class="hero-text">
+                    Explore curated frontend and backend tracks, track your momentum,
+                    and build projects that feel close to real product work.
+                </p>
+                <div class="hero-actions">
+                    <a class="button primary" href="#courses">Browse courses</a>
+                    <a class="button secondary" href="{% url 'signup' %}">Create account</a>
+                    <a class="button secondary admin-action" href="{% url 'admin_access' %}">Admin panel</a>
+                </div>
+            </div>
+            <aside class="progress-panel" id="progress" aria-label="Learning progress summary">
+                <span class="panel-label">Weekly focus</span>
+                <strong>Django + JavaScript</strong>
+                <div class="meter" aria-label="Progress 72 percent">
+                    <span style="width: 72%"></span>
+                </div>
+                <div class="stats-grid">
+                    <div>
+                        <span>{{ stats.learners }}</span>
+                        <small>Learners</small>
+                    </div>
+                    <div>
+                        <span>{{ stats.courses }}</span>
+                        <small>Courses</small>
+                    </div>
+                    <div>
+                        <span>{{ stats.lessons }}</span>
+                        <small>Lessons</small>
+                    </div>
+                    <div>
+                        <span>{{ stats.attempts }}</span>
+                        <small>Quiz attempts</small>
+                    </div>
+                    <div>
+                        <span>{{ stats.sessions }}</span>
+                        <small>Live classes</small>
+                    </div>
+                </div>
+            </aside>
+        </section>
+
+        <section class="live-strip" id="live" aria-labelledby="live-heading">
+            <div class="section-heading compact-heading">
+                <div>
+                    <p class="eyebrow">Zoom classroom</p>
+                    <h2 id="live-heading">Upcoming live classes</h2>
+                </div>
+                {% if user.is_authenticated %}
+                    <a class="button secondary" href="{% url 'dashboard' %}">Open dashboard</a>
+                {% else %}
+                    <a class="button secondary" href="{% url 'signup' %}">Join Learnify</a>
+                {% endif %}
+            </div>
+            <div class="session-grid">
+                {% for session in upcoming_sessions %}
+                    <article class="session-card">
+                        <span>{{ session.starts_at|date:"M d, H:i" }}</span>
+                        <h3>{{ session.title }}</h3>
+                        <p>{{ session.course.title }} with {{ session.host_name }}</p>
+                        <a class="card-action" href="{{ session.zoom_url }}" target="_blank" rel="noopener">Join Zoom</a>
+                    </article>
+                {% empty %}
+                    <p class="empty-state">Live Zoom classes will appear here after they are added in the admin.</p>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="course-section" id="courses">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">Course library</p>
+                    <h2>Choose your next skill</h2>
+                </div>
+                <label class="search-box">
+                    <span>Search courses</span>
+                    <input type="search" id="courseSearch" placeholder="Search by title, level, or topic">
+                </label>
+            </div>
+
+            <div class="filter-row" aria-label="Course filters">
+                <button class="filter-button active" type="button" data-filter="All">All</button>
+                <button class="filter-button" type="button" data-filter="Frontend">Frontend</button>
+                <button class="filter-button" type="button" data-filter="Backend">Backend</button>
+                <button class="filter-button" type="button" data-filter="Full Stack">Full Stack</button>
+            </div>
+
+            <div class="course-grid" id="courseGrid">
+                {% for course in courses %}
+                    <article class="course-card" data-category="{{ course.category }}" data-search="{{ course.title }} {{ course.level }} {{ course.category }} {{ course.summary }}">
+                        <div class="course-meta">
+                            <span>{{ course.category }}</span>
+                            <span>{{ course.duration }}</span>
+                        </div>
+                        <h3>{{ course.title }}</h3>
+                        <p>{{ course.summary }}</p>
+                        <div class="course-footer">
+                            <span>{{ course.level }}</span>
+                            <a class="card-action" href="{{ course.get_absolute_url }}">View course</a>
+                        </div>
+                    </article>
+                {% empty %}
+                    <p class="empty-state">No published courses yet. Add courses in the Django admin.</p>
+                {% endfor %}
+            </div>
+            <p class="empty-state" id="emptyState" hidden>No matching courses found.</p>
+        </section>
+    </main>
+</body>
+</html>
